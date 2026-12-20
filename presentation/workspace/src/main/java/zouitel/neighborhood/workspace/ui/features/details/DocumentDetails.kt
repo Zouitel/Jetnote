@@ -26,7 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.artifex.mupdf.fitz.Document
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
@@ -78,39 +79,17 @@ fun DocumentDetails(path: String?, onClose: () -> Unit) {
                 val mime = mimeFromExtension(file.extension.lowercase(Locale.getDefault()))
                 props = props.copy(mimeType = mime)
 
-                // ── 3. MuPDF metadata (works for PDF; partial for Office docs) ─
-                runCatching {
-                    val doc = Document.openDocument(path)
-
-                    val pageCount = doc.countPages()
-
-                    // MuPDF exposes standard PDF info-dict keys via getMetaData().
-                    fun meta(key: String) = runCatching {
-                        doc.getMetaData(key).takeIf { it.isNotBlank() }
-                    }.getOrNull()
-
-                    props = props.copy(
-                        pageCount        = pageCount.takeIf { it > 0 },
-                        metaTitle        = meta(Document.META_INFO_TITLE),
-                        metaAuthor       = meta(Document.META_INFO_AUTHOR),
-                        metaSubject      = meta(Document.META_INFO_SUBJECT),
-                        metaKeywords     = meta(Document.META_INFO_KEYWORDS),
-                        metaCreator      = meta(Document.META_INFO_CREATOR),
-                        metaProducer     = meta(Document.META_INFO_PRODUCER),
-                        metaCreationDate = meta(Document.META_INFO_CREATIONDATE),
-//                        metaModDate      = meta(Document.META_INFO_MODDATE),
-                        metaFormat       = meta(Document.META_FORMAT),
-                        metaEncryption   = meta(Document.META_ENCRYPTION)
-                    )
-
-                    doc.destroy()
-                }.onFailure { e ->
-                    // MuPDF can't parse .docx/.xlsx/.pptx — that's expected.
-                    // We still have the basic file info, so this is non-fatal.
-                    props = props.copy(
-                        error = if (mime?.contains("pdf") == true)
-                            "$couldNotReadPdfMetadataResource: ${e.message}" else null
-                    )
+                // ── 3. PDF page count using Android's platform renderer ──
+                if (mime?.contains("pdf") == true) {
+                    runCatching {
+                        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+                            PdfRenderer(descriptor).use { renderer ->
+                                props = props.copy(pageCount = renderer.pageCount.takeIf { it > 0 })
+                            }
+                        }
+                    }.onFailure { error ->
+                        props = props.copy(error = "$couldNotReadPdfMetadataResource: ${error.message}")
+                    }
                 }
 
             } catch (e: SecurityException) {
