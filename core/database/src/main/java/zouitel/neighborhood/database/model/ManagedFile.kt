@@ -6,7 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
-    tableName = "managed_files",
+    tableName = "managed_file",
     indices = [
         Index(value = ["relative_path"], unique = true),
         Index(value = ["folder"])

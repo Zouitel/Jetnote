@@ -11,21 +11,21 @@ interface ManagedFileDAO {
     @Upsert
     suspend fun upsert(file: ManagedFile)
 
-    @Query("SELECT * FROM managed_files WHERE id = :id")
-    suspend fun observe(id: Long): ManagedFile?
+    @Query("SELECT * FROM managed_file WHERE id = :id")
+    fun observe(id: Long): Flow<ManagedFile?>
 
-    @Query("SELECT * FROM managed_files WHERE relative_path = :relativePath")
+    @Query("SELECT * FROM managed_file WHERE relative_path = :relativePath")
     suspend fun getByPath(relativePath: String): ManagedFile?
 
-    @Query("SELECT * FROM managed_files WHERE folder = :folder ORDER BY created_at DESC")
+    @Query("SELECT * FROM managed_file WHERE folder = :folder ORDER BY created_at DESC")
     fun observeByFolder(folder: String): Flow<List<ManagedFile>>
 
-    @Query("DELETE FROM managed_files WHERE id = :id")
+    @Query("DELETE FROM managed_file WHERE id = :id")
     suspend fun deleteById(id: Long): Int
 
-    @Query("DELETE FROM managed_files WHERE relative_path = :relativePath")
+    @Query("DELETE FROM managed_file WHERE relative_path = :relativePath")
     suspend fun deleteByPath(relativePath: String): Int
 
-    @Query("DELETE FROM managed_files WHERE folder = :folder")
+    @Query("DELETE FROM managed_file WHERE folder = :folder")
     suspend fun deleteByFolder(folder: String): Int
 }

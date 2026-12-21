@@ -15,8 +15,8 @@ class ManagedFileDatasourceImpl(
         dao.upsert(mapper.fromRepo(file))
     }
 
-    override suspend fun observe(id: Long): ManagedFile? {
-        return dao.observe(id)?.let { mapper.toRepo(it) }
+    override suspend fun observe(id: Long): Flow<ManagedFile?> {
+        return dao.observe(id).map { it?.let { mapper.toRepo(it) } }
     }
 
     override suspend fun getByPath(relativePath: String): ManagedFile? {

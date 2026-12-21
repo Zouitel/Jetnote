@@ -27,7 +27,8 @@ class AssistantMapper {
         mcpServers = assistant?.mcpServers ?: "[]",
         localTools = assistant?.localTools ?: "[]",
         background = assistant?.background,
-        learningMode = assistant?.learningMode ?: false
+        learningMode = assistant?.learningMode ?: false,
+        enabledSkills = assistant?.enabledSkills ?: "[]"
     )
 
     fun fromRepo(assistant: OutAssistant) = Assistant(
@@ -53,6 +54,7 @@ class AssistantMapper {
         mcpServers = assistant.mcpServers,
         localTools = assistant.localTools,
         background = assistant.background,
-        learningMode = assistant.learningMode
+        learningMode = assistant.learningMode,
+        enabledSkills = assistant.enabledSkills
     )
 }

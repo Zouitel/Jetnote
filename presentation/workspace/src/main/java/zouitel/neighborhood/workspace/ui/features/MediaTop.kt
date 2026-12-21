@@ -2,6 +2,8 @@ package zouitel.neighborhood.workspace.ui.features
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
 import androidx.annotation.OptIn
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -47,9 +49,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
 import cafe.adriel.voyager.navigator.bottomSheet.LocalBottomSheetNavigator
 import coil.compose.SubcomposeAsyncImage
-import com.artifex.mupdf.fitz.Document
-import com.artifex.mupdf.fitz.Matrix
-import com.artifex.mupdf.fitz.android.AndroidDrawDevice
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -268,23 +268,57 @@ fun MediaTop(data: MutableState<Data>) {
 // ── Document thumbnail ────────────────────────────────────────────────────────
 @Composable
 fun DocumentThumbnail(
-    filePath : String,
-    modifier : Modifier = Modifier,
-    onClick : () -> Unit,
+    filePath: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val thumbnail by produceState<Bitmap?>(initialValue = null, filePath) {
+    val context = LocalContext.current
+    val thumbnailResult by produceState<Result<Bitmap>?>(initialValue = null, filePath) {
         value = withContext(Dispatchers.IO) {
             runCatching {
-                val doc = Document.openDocument(filePath)
-                val page = doc.loadPage(0)
-                val matrix = Matrix(2f, 2f)
-                val bmp = AndroidDrawDevice.drawPage(page, matrix)
-                doc.destroy()
-                bmp
-            }.getOrNull()
+                val descriptor = if (
+                    filePath.startsWith("content://") || filePath.startsWith("file://")
+                ) {
+                    context.contentResolver.openFileDescriptor(filePath.toUri(), "r")
+                } else {
+                    ParcelFileDescriptor.open(
+                        File(filePath),
+                        ParcelFileDescriptor.MODE_READ_ONLY
+                    )
+                } ?: error("Unable to open document")
+
+                descriptor.use {
+                    PdfRenderer(it).use { renderer ->
+                        require(renderer.pageCount > 0) { "PDF has no pages" }
+
+                        val page = renderer.openPage(0)
+                        try {
+                            // Keep previews lightweight while preserving the page's aspect ratio.
+                            val scale = (1600f / maxOf(page.width, page.height))
+                                .coerceAtMost(2f)
+                            val bitmap = Bitmap.createBitmap(
+                                (page.width * scale).toInt().coerceAtLeast(1),
+                                (page.height * scale).toInt().coerceAtLeast(1),
+                                Bitmap.Config.ARGB_8888
+                            )
+                            page.render(
+                                bitmap,
+                                null,
+                                null,
+                                PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY
+                            )
+                            bitmap
+                        } finally {
+                            page.close()
+                        }
+                    }
+                }
+            }
         }
     }
+
+    val thumbnail = thumbnailResult?.getOrNull()
 
     Box(
         modifier = modifier
@@ -293,20 +327,33 @@ fun DocumentThumbnail(
             .combinedClickable(onLongClick = onLongClick, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        if (thumbnail != null) {
-            Image(
-                bitmap = thumbnail!!.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.DarkGray.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) { CircularProgressIndicator() }
+        when {
+            thumbnail != null -> {
+                Image(
+                    bitmap = thumbnail.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            thumbnailResult == null -> {
+                CircularProgressIndicator()
+            }
+
+            else -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.DarkGray.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Preview unavailable",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }

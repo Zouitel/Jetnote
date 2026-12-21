@@ -27,6 +27,8 @@ import zouitel.neighborhood.database.dao.McpDao
 import zouitel.neighborhood.database.dao.ModelDao
 import zouitel.neighborhood.database.dao.ProviderDao
 import zouitel.neighborhood.database.dao.NoteEmbeddingDao
+import zouitel.neighborhood.database.model.ManagedFile
+import zouitel.neighborhood.database.model.Mcp
 
 @Database(
     version = 15,
@@ -40,7 +42,9 @@ import zouitel.neighborhood.database.dao.NoteEmbeddingDao
         Conversation::class,
         Model::class,
         Provider::class,
-        NoteEmbedding::class
+        NoteEmbedding::class,
+        ManagedFile::class,
+        Mcp::class
     ],
     exportSchema = true
 )

@@ -7,7 +7,7 @@ import zouitel.neighborhood.ai.ui.UIMessagePart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.rerere.document.DocxParser
-import me.rerere.document.PdfParser
+import zouitel.neighborhood.document.PdfParser
 import java.io.File
 
 object DocumentAsPromptTransformer : InputMessageTransformer {
