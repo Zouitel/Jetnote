@@ -175,7 +175,7 @@ class DataUploadWorker(
         folderId: String
     ) = withContext(ioDispatcher) {
         if (!localFile.exists()) {
-            throw IOException("File not found for upload: ${localFile.absolutePath}")
+            throw IOException("ManagedFile not found for upload: ${localFile.absolutePath}")
         }
 
         val query = "name='${localFile.name}' and '$folderId' in parents and trashed=false"
@@ -190,14 +190,14 @@ class DataUploadWorker(
 
         if (existingFileId != null) {
             driveService.files().update(existingFileId, null, mediaContent).execute()
-            Log.d("DataUploadWorker", "File updated: ${localFile.name}")
+            Log.d("DataUploadWorker", "ManagedFile updated: ${localFile.name}")
         } else {
             val fileMetadata = DriveFile().apply {
                 name = localFile.name
                 parents = listOf(folderId)
             }
             driveService.files().create(fileMetadata, mediaContent).execute()
-            Log.d("DataUploadWorker", "File created: ${localFile.name}")
+            Log.d("DataUploadWorker", "ManagedFile created: ${localFile.name}")
         }
     }
 }

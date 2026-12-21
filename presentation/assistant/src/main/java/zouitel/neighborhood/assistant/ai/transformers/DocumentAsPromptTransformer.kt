@@ -4,10 +4,10 @@ import androidx.core.net.toFile
 import androidx.core.net.toUri
 import zouitel.neighborhood.ai.ui.UIMessage
 import zouitel.neighborhood.ai.ui.UIMessagePart
-import zouitel.neighborhood.document.DocxParser
-import zouitel.neighborhood.document.PdfParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import me.rerere.document.DocxParser
+import me.rerere.document.PdfParser
 import java.io.File
 
 object DocumentAsPromptTransformer : InputMessageTransformer {

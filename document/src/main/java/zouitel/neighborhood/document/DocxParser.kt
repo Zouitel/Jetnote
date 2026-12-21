@@ -1,267 +1,349 @@
-package zouitel.neighborhood.document
+package me.rerere.document
 
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.IOException
-import java.util.zip.ZipFile
+import java.io.InputStream
+import java.util.zip.ZipInputStream
 
-/**
- * Extracts the main document body from a DOCX package.
- *
- * Limits are deliberately conservative because DOCX files are untrusted ZIP
- * archives and may contain highly-compressed XML.
- */
+private data class ListInfo(
+    val level: Int,
+    val isNumbered: Boolean,
+    val number: Int
+)
+
+private data class ParagraphProperties(
+    val listInfo: ListInfo?,
+    val headingLevel: Int
+)
+
 object DocxParser {
-    private const val MAX_ARCHIVE_BYTES = 50L * 1024 * 1024
-    private const val MAX_DOCUMENT_XML_BYTES = 20 * 1024 * 1024
-    private const val MAX_ENTRIES = 1_000
-    private const val MAX_XML_DEPTH = 128
-    private const val MAX_OUTPUT_CHARS = 5 * 1024 * 1024
-
     fun parse(file: File): String {
         return try {
-            require(file.isFile && file.canRead()) { "DOCX file is not readable" }
-            require(file.length() <= MAX_ARCHIVE_BYTES) { "DOCX archive exceeds the size limit" }
-
-            val documentXml = readDocumentXml(file)
-                ?: return "Unable to find document content in DOCX file"
-            parseDocumentXml(documentXml)
-        } catch (e: Exception) {
-            "Error parsing DOCX file: ${e.message ?: e.javaClass.simpleName}"
-        }
-    }
-
-    private fun readDocumentXml(file: File): ByteArray? {
-        ZipFile(file).use { zip ->
-            val entries = zip.entries()
-            var entryCount = 0
-            while (entries.hasMoreElements()) {
-                val entry = entries.nextElement()
-                entryCount++
-                if (entryCount > MAX_ENTRIES) {
-                    throw IOException("DOCX contains too many ZIP entries")
-                }
-                if (entry.name == "word/document.xml") {
-                    if (entry.size > MAX_DOCUMENT_XML_BYTES) {
-                        throw IOException("DOCX document XML exceeds the size limit")
-                    }
-                    zip.getInputStream(entry).use { input ->
-                        val output = ByteArrayOutputStream()
-                        val buffer = ByteArray(8 * 1024)
-                        var total = 0
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            total += count
-                            if (total > MAX_DOCUMENT_XML_BYTES) {
-                                throw IOException("DOCX document XML exceeds the size limit")
-                            }
-                            output.write(buffer, 0, count)
+            file.inputStream().use { fileInputStream ->
+                ZipInputStream(fileInputStream).use { zipStream ->
+                    var entry = zipStream.nextEntry
+                    while (entry != null) {
+                        if (entry.name == "word/document.xml") {
+                            return parseDocumentXml(zipStream)
                         }
-                        return output.toByteArray()
+                        entry = zipStream.nextEntry
                     }
+                    "Unable to find document content in DOCX file"
                 }
             }
+        } catch (e: Exception) {
+            "Error parsing DOCX file: ${e.message}"
         }
-        return null
     }
 
-    private fun parseDocumentXml(xml: ByteArray): String {
-        val factory = XmlPullParserFactory.newInstance().apply { isNamespaceAware = true }
-        val parser = factory.newPullParser()
-        parser.setInput(ByteArrayInputStream(xml), "UTF-8")
+    private fun parseDocumentXml(inputStream: InputStream): String {
+        return try {
+            val factory = XmlPullParserFactory.newInstance()
+            factory.isNamespaceAware = true
+            val parser = factory.newPullParser()
+            parser.setInput(inputStream, "UTF-8")
 
-        val output = StringBuilder()
-        val paragraph = StringBuilder()
-        val tableRows = mutableListOf<List<String>>()
-        val tableCells = mutableListOf<String>()
-        val cellText = StringBuilder()
-        val numberingCounters = mutableMapOf<String, Int>()
+            val result = StringBuilder()
+            var inBody = false
 
-        var inBody = false
-        var paragraphDepth = -1
-        var runDepth = -1
-        var tableDepth = -1
-        var rowDepth = -1
-        var cellDepth = -1
-        var bold = false
-        var italic = false
-        var headingLevel = 0
-        var listId: String? = null
-        var listLevel = 0
-        var totalExtractedChars = 0
-
-        fun appendText(value: String) {
-            if (value.isEmpty()) return
-            val formatted = when {
-                bold && italic -> "***${escapeInline(value)}***"
-                bold -> "**${escapeInline(value)}**"
-                italic -> "*${escapeInline(value)}*"
-                else -> escapeInline(value)
-            }
-            paragraph.append(formatted)
-            totalExtractedChars += value.length
-            if (totalExtractedChars > MAX_OUTPUT_CHARS) {
-                throw IOException("Extracted document text exceeds the size limit")
-            }
-        }
-
-        fun finishParagraph() {
-            val text = paragraph.toString().trim()
-            paragraph.setLength(0)
-            if (text.isEmpty()) return
-
-            val rendered = when {
-                listId != null -> {
-                    val key = "$listId:$listLevel"
-                    val number = (numberingCounters[key] ?: 0) + 1
-                    numberingCounters[key] = number
-                    val indent = "  ".repeat(listLevel.coerceIn(0, 8))
-                    "$indent$number. $text"
+            while (parser.eventType != XmlPullParser.END_DOCUMENT) {
+                when (parser.eventType) {
+                    XmlPullParser.START_TAG -> {
+                        when (parser.name) {
+                            "body" -> inBody = true
+                            "p" -> if (inBody) processParagraph(parser, result)
+                            "tbl" -> if (inBody) processTable(parser, result)
+                        }
+                    }
+                    XmlPullParser.END_TAG -> {
+                        if (parser.name == "body") inBody = false
+                    }
                 }
-                headingLevel > 0 -> "${"#".repeat(headingLevel.coerceIn(1, 6))} $text"
-                else -> text
+                parser.next()
             }
 
-            if (tableDepth >= 0 && cellDepth >= 0) {
-                if (cellText.isNotEmpty()) cellText.append(' ')
-                cellText.append(rendered)
-            } else {
-                output.append(rendered).append("\n\n")
-            }
-            headingLevel = 0
-            listId = null
-            listLevel = 0
+            result.toString().trim()
+        } catch (e: Exception) {
+            "Error parsing document XML: ${e.message}"
         }
+    }
 
-        while (parser.eventType != XmlPullParser.END_DOCUMENT) {
-            if (parser.depth > MAX_XML_DEPTH) throw IOException("DOCX XML nesting is too deep")
+    private fun processParagraph(parser: XmlPullParser, result: StringBuilder) {
+        val paragraphStartDepth = parser.depth
+        val paragraphContent = StringBuilder()
+        var listInfo: ListInfo? = null
+        var headingLevel = 0
 
+        while (parser.next() != XmlPullParser.END_DOCUMENT) {
             when (parser.eventType) {
                 XmlPullParser.START_TAG -> {
                     when (parser.name) {
-                        "body" -> inBody = true
-                        "p" -> if (inBody) {
-                            paragraphDepth = parser.depth
-                            paragraph.setLength(0)
-                            headingLevel = 0
-                            listId = null
-                            listLevel = 0
+                        "r" -> extractRunText(parser, paragraphContent)
+                        "pPr" -> {
+                            val props = extractParagraphProperties(parser)
+                            listInfo = props.listInfo
+                            headingLevel = props.headingLevel
                         }
-                        "pStyle" -> if (paragraphDepth >= 0) {
-                            val style = attribute(parser, "val").orEmpty()
-                            val heading = Regex("(?i)^heading([1-6])$").matchEntire(style)
-                            if (heading != null) headingLevel = heading.groupValues[1].toInt()
-                        }
-                        "numPr" -> if (paragraphDepth >= 0) {
-                            // numId and ilvl are read from their child elements below.
-                        }
-                        "ilvl" -> if (paragraphDepth >= 0) {
-                            listLevel = attribute(parser, "val")?.toIntOrNull()?.coerceIn(0, 8) ?: 0
-                        }
-                        "numId" -> if (paragraphDepth >= 0) {
-                            listId = attribute(parser, "val")?.takeIf { it != "0" }
-                        }
-                        "tbl" -> if (inBody) {
-                            tableDepth = parser.depth
-                            tableRows.clear()
-                        }
-                        "tr" -> if (tableDepth >= 0) {
-                            rowDepth = parser.depth
-                            tableCells.clear()
-                        }
-                        "tc" -> if (rowDepth >= 0) {
-                            cellDepth = parser.depth
-                            cellText.setLength(0)
-                        }
-                        "r" -> if (paragraphDepth >= 0) runDepth = parser.depth
-                        "b" -> if (runDepth >= 0) bold = attribute(parser, "val") != "0" && attribute(parser, "val") != "false"
-                        "i" -> if (runDepth >= 0) italic = attribute(parser, "val") != "0" && attribute(parser, "val") != "false"
-                        "t" -> if (paragraphDepth >= 0) {
-                            val value = parser.nextText()
-                            appendText(value)
-                        }
-                        "tab" -> if (paragraphDepth >= 0) appendText("\t")
-                        "br", "cr" -> if (paragraphDepth >= 0) appendText("\n")
                     }
                 }
                 XmlPullParser.END_TAG -> {
-                    when (parser.name) {
-                        "r" -> if (parser.depth == runDepth) {
-                            runDepth = -1
-                            bold = false
-                            italic = false
-                        }
-                        "p" -> if (parser.depth == paragraphDepth) {
-                            finishParagraph()
-                            paragraphDepth = -1
-                        }
-                        "tc" -> if (parser.depth == cellDepth) {
-                            tableCells.add(cellText.toString().trim())
-                            cellText.setLength(0)
-                            cellDepth = -1
-                        }
-                        "tr" -> if (parser.depth == rowDepth) {
-                            if (tableCells.isNotEmpty()) tableRows.add(tableCells.toList())
-                            rowDepth = -1
-                        }
-                        "tbl" -> if (parser.depth == tableDepth) {
-                            appendMarkdownTable(output, tableRows)
-                            tableDepth = -1
-                            tableRows.clear()
-                        }
-                        "body" -> inBody = false
+                    if (parser.name == "p" && parser.depth == paragraphStartDepth) {
+                        break
                     }
                 }
             }
-            parser.next()
         }
 
-        return output.toString().trim()
-    }
-
-    private fun appendMarkdownTable(output: StringBuilder, rows: List<List<String>>) {
-        if (rows.isEmpty()) return
-        val columns = rows.maxOfOrNull { it.size } ?: return
-        if (columns == 0) return
-        rows.forEachIndexed { index, row ->
-            output.append("| ")
-            repeat(columns) { column ->
-                val value = row.getOrNull(column).orEmpty()
-                    .replace("|", "\\|")
-                    .replace("\r", " ")
-                    .replace("\n", "<br>")
-                output.append(value).append(" | ")
+        val paragraphText = paragraphContent.toString().trim()
+        if (paragraphText.isNotBlank()) {
+            when {
+                listInfo != null -> {
+                    val indent = "  ".repeat(listInfo.level)
+                    val marker = if (listInfo.isNumbered) "${listInfo.number}. " else "- "
+                    result.append("$indent$marker$paragraphText\n")
+                }
+                headingLevel > 0 -> {
+                    val headingPrefix = "#".repeat(headingLevel)
+                    result.append("$headingPrefix $paragraphText\n\n")
+                }
+                else -> {
+                    result.append("$paragraphText\n\n")
+                }
             }
-            output.append('\n')
-            if (index == 0) {
-                output.append("| ")
-                repeat(columns) { output.append("--- | ") }
-                output.append('\n')
-            }
-        }
-        output.append('\n')
-        if (output.length > MAX_OUTPUT_CHARS) {
-            throw IOException("Extracted document text exceeds the size limit")
         }
     }
 
-    private fun attribute(parser: XmlPullParser, localName: String): String? {
-        for (index in 0 until parser.attributeCount) {
-            if (parser.getAttributeName(index) == localName) {
-                return parser.getAttributeValue(index)
+    private fun extractRunText(parser: XmlPullParser, result: StringBuilder) {
+        val runStartDepth = parser.depth
+        var isBold = false
+        var isItalic = false
+
+        while (parser.next() != XmlPullParser.END_DOCUMENT) {
+            when (parser.eventType) {
+                XmlPullParser.START_TAG -> {
+                    when (parser.name) {
+                        "rPr" -> {
+                            val formatting = extractFormatting(parser)
+                            isBold = formatting.first
+                            isItalic = formatting.second
+                        }
+                        "t" -> {
+                            parser.next()
+                            if (parser.eventType == XmlPullParser.TEXT) {
+                                var text = parser.text ?: ""
+
+                                // Apply markdown formatting
+                                text = when {
+                                    isBold && isItalic -> "***$text***"
+                                    isBold -> "**$text**"
+                                    isItalic -> "*$text*"
+                                    else -> text
+                                }
+
+                                result.append(text)
+                            }
+                        }
+                    }
+                }
+                XmlPullParser.END_TAG -> {
+                    if (parser.name == "r" && parser.depth == runStartDepth) {
+                        break
+                    }
+                }
             }
         }
-        return null
     }
 
-    private fun escapeInline(value: String): String = buildString(value.length) {
-        value.forEach { char ->
-            if (char in "\\`*_[]") append('\\')
-            append(char)
+    private fun extractFormatting(parser: XmlPullParser): Pair<Boolean, Boolean> {
+        val rPrStartDepth = parser.depth
+        var isBold = false
+        var isItalic = false
+
+        while (parser.next() != XmlPullParser.END_DOCUMENT) {
+            when (parser.eventType) {
+                XmlPullParser.START_TAG -> {
+                    when (parser.name) {
+                        "b" -> isBold = true
+                        "i" -> isItalic = true
+                    }
+                }
+                XmlPullParser.END_TAG -> {
+                    if (parser.name == "rPr" && parser.depth == rPrStartDepth) {
+                        break
+                    }
+                }
+            }
         }
+
+        return Pair(isBold, isItalic)
+    }
+
+    private fun processTable(parser: XmlPullParser, result: StringBuilder) {
+        val tableStartDepth = parser.depth
+        val rows = mutableListOf<List<String>>()
+
+        while (parser.next() != XmlPullParser.END_DOCUMENT) {
+            when (parser.eventType) {
+                XmlPullParser.START_TAG -> {
+                    if (parser.name == "tr") {
+                        val cells = extractTableRow(parser)
+                        if (cells.isNotEmpty()) {
+                            rows.add(cells)
+                        }
+                    }
+                }
+                XmlPullParser.END_TAG -> {
+                    if (parser.name == "tbl" && parser.depth == tableStartDepth) {
+                        break
+                    }
+                }
+            }
+        }
+
+        // Convert to markdown table
+        if (rows.isNotEmpty()) {
+            val maxCols = rows.maxOfOrNull { it.size } ?: 0
+
+            // Add table rows
+            for ((index, row) in rows.withIndex()) {
+                result.append("| ")
+                for (colIndex in 0 until maxCols) {
+                    val cellContent = if (colIndex < row.size) row[colIndex] else ""
+                    result.append("$cellContent | ")
+                }
+                result.append("\n")
+
+                // Add separator after first row (header)
+                if (index == 0) {
+                    result.append("| ")
+                    repeat(maxCols) {
+                        result.append("--- | ")
+                    }
+                    result.append("\n")
+                }
+            }
+        }
+        result.append("\n")
+    }
+
+    private fun extractTableRow(parser: XmlPullParser): List<String> {
+        val rowStartDepth = parser.depth
+        val cells = mutableListOf<String>()
+
+        while (parser.next() != XmlPullParser.END_DOCUMENT) {
+            when (parser.eventType) {
+                XmlPullParser.START_TAG -> {
+                    if (parser.name == "tc") {
+                        val cellText = extractCellText(parser)
+                        cells.add(cellText)
+                    }
+                }
+                XmlPullParser.END_TAG -> {
+                    if (parser.name == "tr" && parser.depth == rowStartDepth) {
+                        break
+                    }
+                }
+            }
+        }
+
+        return cells
+    }
+
+    private fun extractCellText(parser: XmlPullParser): String {
+        val cellStartDepth = parser.depth
+        val result = StringBuilder()
+
+        while (parser.next() != XmlPullParser.END_DOCUMENT) {
+            when (parser.eventType) {
+                XmlPullParser.START_TAG -> {
+                    if (parser.name == "p") {
+                        val paragraphText = extractCellParagraphText(parser)
+                        if (paragraphText.isNotBlank()) {
+                            if (result.isNotEmpty()) {
+                                result.append(" ")
+                            }
+                            result.append(paragraphText)
+                        }
+                    }
+                }
+                XmlPullParser.END_TAG -> {
+                    if (parser.name == "tc" && parser.depth == cellStartDepth) {
+                        break
+                    }
+                }
+            }
+        }
+
+        return result.toString().trim()
+    }
+
+    private fun extractCellParagraphText(parser: XmlPullParser): String {
+        val paragraphStartDepth = parser.depth
+        val result = StringBuilder()
+
+        while (parser.next() != XmlPullParser.END_DOCUMENT) {
+            when (parser.eventType) {
+                XmlPullParser.START_TAG -> {
+                    if (parser.name == "r") {
+                        extractRunText(parser, result)
+                    }
+                }
+                XmlPullParser.END_TAG -> {
+                    if (parser.name == "p" && parser.depth == paragraphStartDepth) {
+                        break
+                    }
+                }
+            }
+        }
+
+        return result.toString().trim()
+    }
+
+    private fun extractParagraphProperties(parser: XmlPullParser): ParagraphProperties {
+        val pPrStartDepth = parser.depth
+        var listLevel = 0
+        var isNumbered = false
+        var headingLevel = 0
+
+        while (parser.next() != XmlPullParser.END_DOCUMENT) {
+            when (parser.eventType) {
+                XmlPullParser.START_TAG -> {
+                    when (parser.name) {
+                        "pStyle" -> {
+                            val styleVal = parser.getAttributeValue(null, "val")
+                            if (styleVal?.startsWith("Heading") == true || styleVal?.startsWith("heading") == true) {
+                                headingLevel = styleVal.lastOrNull()?.digitToIntOrNull() ?: 1
+                            }
+                        }
+                        "numPr" -> {
+                            val numPrStartDepth = parser.depth
+                            while (parser.next() != XmlPullParser.END_DOCUMENT) {
+                                when (parser.eventType) {
+                                    XmlPullParser.START_TAG -> when (parser.name) {
+                                        "ilvl" -> listLevel = parser.getAttributeValue(null, "val")?.toIntOrNull() ?: 0
+                                        "numId" -> isNumbered = parser.getAttributeValue(null, "val") != null
+                                    }
+                                    XmlPullParser.END_TAG -> {
+                                        if (parser.name == "numPr" && parser.depth == numPrStartDepth) break
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                XmlPullParser.END_TAG -> {
+                    if (parser.name == "pPr" && parser.depth == pPrStartDepth) {
+                        break
+                    }
+                }
+            }
+        }
+
+        val listInfo = if (listLevel > 0 || isNumbered) {
+            ListInfo(level = listLevel, isNumbered = isNumbered, number = 1)
+        } else null
+
+        return ParagraphProperties(listInfo = listInfo, headingLevel = headingLevel)
     }
 }

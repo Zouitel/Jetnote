@@ -165,7 +165,7 @@ internal fun BottomBar(
                                         )
                                         isSaving.value = true
                                         val noteToSave = data.value.copy(
-                                            userUid = auth.uid.toString(),
+                                            userUid = auth.uid,
                                             title = titleState?.text.toString().ifEmpty { untitledResource },
                                             position = 2,
                                             blocks = editorState.state.blocks,

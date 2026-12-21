@@ -23,10 +23,10 @@ sealed class DataUseCase {
         suspend operator fun invoke(uid: String) = repo.delete(uid, System.currentTimeMillis())
     }
     data class RestoreFromTrash(private val repo: DataRepository): DataUseCase() {
-        suspend operator fun invoke(uid: String, userUid: String) = repo.restoreFromTrash(uid, userUid)
+        suspend operator fun invoke(uid: String, userUid: String?) = repo.restoreFromTrash(uid, userUid)
     }
     data class PermanentDelete(private val repo: DataRepository): DataUseCase() {
-        suspend operator fun invoke(uid: String, userUid: String) = repo.permanentDelete(uid, userUid)
+        suspend operator fun invoke(uid: String, userUid: String?) = repo.permanentDelete(uid, userUid)
     }
     data class PurgeExpired(private val repo: DataRepository): DataUseCase() {
         suspend operator fun invoke(now: Long = System.currentTimeMillis()) =

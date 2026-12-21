@@ -67,8 +67,6 @@ import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.coil.ZoomableAsyncImage
 import zouitel.neighborhood.feedback.reportable
 import zouitel.neighborhood.logic.R
-import zouitel.neighborhood.print.printDocumentFromUri
-import zouitel.neighborhood.print.printImageFromUri
 import zouitel.neighborhood.ui.CommonIcons.MENU_DOTS
 import zouitel.neighborhood.ui.SettingsScreenModel
 import zouitel.neighborhood.video.VideoPlayer
@@ -181,11 +179,11 @@ data class LargeMediaScreen(val index: Int = 0, val data: MutableState<Data>) : 
                                     )
                                 },
                                 onPrint = {
-                                    val media = data.value.medias[currentPage]
-                                    when (media.type) {
-                                        MediaType.DOCUMENT -> printDocumentFromUri(context, media.uri)
-                                        else -> printImageFromUri(context, media.uri)
-                                    }
+//                                    val media = data.value.medias[currentPage]
+//                                    when (media.type) {
+//                                        MediaType.DOCUMENT -> printDocumentFromUri(context, media.uri)
+//                                        else -> printImageFromUri(context, media.uri)
+//                                    }
                                 },
                                 onDetails = {
                                     when (data.value.medias[currentPage].type) {

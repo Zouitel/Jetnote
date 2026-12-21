@@ -15,6 +15,7 @@ dependencies {
     implementation(projects.common.ui)
     implementation(projects.common.logic)
     implementation(projects.common.permissions)
+    implementation(projects.common.oauth)
     api(projects.ai)
     implementation(projects.feedback)
     implementation(projects.document)
@@ -54,4 +55,23 @@ dependencies {
 
     //Ucrop.
     implementation(libs.ucrop)
+
+    // ktor client
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.okhttp)
+    implementation(libs.ktor.client.content.negotiation)
+    implementation(libs.ktor.serialization.kotlinx.json)
+
+    // mcp
+    implementation(libs.modelcontextprotocol.kotlin.sdk)
+
+    // YAML front matter
+    implementation(libs.snakeyaml)
+
+    implementation(libs.zxing.core)
+    // EXIF orientation for picked images
+    implementation(libs.androidx.exifinterface)
+    // Image metadata extractor
+    // https://github.com/drewnoakes/metadata-extractor
+    implementation(libs.metadata.extractor)
 }

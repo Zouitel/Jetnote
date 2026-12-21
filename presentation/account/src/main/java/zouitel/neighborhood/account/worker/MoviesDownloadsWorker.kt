@@ -115,7 +115,7 @@ class MoviesDownloadsWorker(
         val localFile = File(localDir, fileName)
 
         if (localFile.exists()) {
-            Log.d("MoviesDownloadsWorker", "File already exists, skipping: $fileName")
+            Log.d("MoviesDownloadsWorker", "ManagedFile already exists, skipping: $fileName")
             return@withContext
         }
 

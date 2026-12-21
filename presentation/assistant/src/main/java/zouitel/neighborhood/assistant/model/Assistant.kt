@@ -33,7 +33,8 @@ data class Assistant(
     val mcpServers: Set<Uuid> = emptySet(),
     val localTools: List<LocalToolOption> = emptyList(),
     val background: String? = null,
-    val learningMode: Boolean = false
+    val learningMode: Boolean = false,
+    val enabledSkills: Set<String> = emptySet()
 )
 
 

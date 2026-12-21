@@ -330,7 +330,7 @@ internal fun Options(provider: ProviderSetting?, inputState: ChatInputState) {
                         val fileName = context.getFileNameFromUri(uri) ?: "file"
                         val mime = context.getFileMimeType(uri) ?: "text/plain"
 
-                        // Filter by MIME type or file extension
+                        // Filter by MIME mcpType or file extension
                         val isAllowed = allowedMimeTypes.contains(mime) ||
                                 mime.startsWith("text/") ||
                                 mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||

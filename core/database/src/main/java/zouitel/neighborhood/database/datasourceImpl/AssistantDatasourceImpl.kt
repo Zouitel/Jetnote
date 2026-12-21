@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.map
 
 class AssistantDatasourceImpl(
     private val dao: AssistantDao,
-    private val mapper: AssistantMapper,
+    private val mapper: AssistantMapper
 ): AssistantDatasource {
     override val observe: Flow<Assistant?>
         get() = dao.observe.map { mapper.toRepo(it) }

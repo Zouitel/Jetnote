@@ -100,7 +100,7 @@ class MoviesUploadWorker(
                                 updateFileWithRetry(driveService, localMediaFile, moviesFolderId)
                                 Log.d("MoviesUploadWorker", "Uploaded: ${localMediaFile.name}")
                             } else {
-                                Log.d("MoviesUploadWorker", "File already exists: ${localMediaFile.name}")
+                                Log.d("MoviesUploadWorker", "ManagedFile already exists: ${localMediaFile.name}")
                             }
                         }
                     }
@@ -151,7 +151,7 @@ class MoviesUploadWorker(
 
     private suspend fun createFile(driveService: Drive, localFile: JavaFile, folderId: String) {
         if (!localFile.exists()) {
-            throw IOException("File not found for upload: ${localFile.absolutePath}")
+            throw IOException("ManagedFile not found for upload: ${localFile.absolutePath}")
         }
 
         withContext(Dispatchers.IO) {
@@ -175,12 +175,12 @@ class MoviesUploadWorker(
                 }
             }
             createRequest.execute()
-            Log.d("MoviesUploadWorker", "File created: ${localFile.name}")
+            Log.d("MoviesUploadWorker", "ManagedFile created: ${localFile.name}")
         }
     }
 
     /**
-     * Get the appropriate MIME type for video files
+     * Get the appropriate MIME mcpType for video files
      */
     private fun getVideoMimeType(fileName: String): String {
         return when (fileName.substringAfterLast('.', "").lowercase()) {

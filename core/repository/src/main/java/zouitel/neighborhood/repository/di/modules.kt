@@ -45,6 +45,14 @@ import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.lazyModule
+import zouitel.neighborhood.domain.repository.ManagedFileRepository
+import zouitel.neighborhood.domain.repository.McpRepository
+import zouitel.neighborhood.domain.usecase.ManagedFileUseCase
+import zouitel.neighborhood.domain.usecase.McpUseCase
+import zouitel.neighborhood.repository.mapper.ManagedFileMapper
+import zouitel.neighborhood.repository.mapper.McpMapper
+import zouitel.neighborhood.repository.repositoryImpl.ManagedManagedFileRepositoryImpl
+import zouitel.neighborhood.repository.repositoryImpl.McpRepositoryImpl
 
 val localRepoLazyModule = lazyModule {
     //Mappers.
@@ -53,13 +61,15 @@ val localRepoLazyModule = lazyModule {
     factoryOf(::TagMapper)
     factoryOf(::NoteAndTagMapper)
     factoryOf(::SettingsMapper)
-    singleOf(::AssistantMapper)
-    singleOf(::ConversationMapper)
-    singleOf(::ModelMapper)
-    singleOf(::ProviderMapper)
+    factoryOf(::AssistantMapper)
+    factoryOf(::ConversationMapper)
+    factoryOf(::ModelMapper)
+    factoryOf(::ProviderMapper)
     factory {
         NoteMapper(get(), get())
     }
+    factoryOf(::ManagedFileMapper)
+    factoryOf(::McpMapper)
 
     //Repositories.
     singleOf(::DataRepositoryImpl) bind DataRepository::class
@@ -72,6 +82,8 @@ val localRepoLazyModule = lazyModule {
     singleOf(::ConversationRepositoryImpl) bind ConversationRepo::class
     singleOf(::ModelRepositoryImpl) bind ModelRepo::class
     singleOf(::ProviderRepositoryImpl) bind ProviderRepo::class
+    singleOf(::ManagedManagedFileRepositoryImpl) bind ManagedFileRepository::class
+    singleOf(::McpRepositoryImpl) bind McpRepository::class
 
     //UseCases.
     factoryOf(DataUseCase::Insert)
@@ -143,4 +155,17 @@ val localRepoLazyModule = lazyModule {
     factoryOf(ProviderUseCase::ObserveAll)
     factoryOf(ProviderUseCase::ObserveById)
     factoryOf(ProviderUseCase::Upsert)
+
+    factoryOf(ManagedFileUseCase::Upsert)
+    factoryOf(ManagedFileUseCase::Observe)
+    factoryOf(ManagedFileUseCase::GetByPath)
+    factoryOf(ManagedFileUseCase::ObserveByFolder)
+    factoryOf(ManagedFileUseCase::DeleteById)
+    factoryOf(ManagedFileUseCase::DeleteByPath)
+    factoryOf(ManagedFileUseCase::DeleteByFolder)
+
+    factoryOf(McpUseCase::Upsert)
+    factoryOf(McpUseCase::Observe)
+    factoryOf(McpUseCase::ObserveAll)
+    factoryOf(McpUseCase::Delete)
 }

@@ -7,8 +7,7 @@ import androidx.room.PrimaryKey
 
 @Entity("provider_table", [Index("id")])
 data class Provider(
-    @PrimaryKey(true)
-    @ColumnInfo("id")
+    @PrimaryKey(true) @ColumnInfo("id")
     val id: Long,
     @ColumnInfo("type")
     val type: Short,

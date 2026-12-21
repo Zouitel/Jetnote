@@ -39,7 +39,7 @@ internal suspend fun initializeDriveService(
             NetHttpTransport(),
             GsonFactory.getDefaultInstance(),
             AccountBoundDriveRequestInitializer(credential, context, inputData)
-        ).setApplicationName("Drive File Manager").build()
+        ).setApplicationName("Drive ManagedFile Manager").build()
     } catch (e: Exception) {
         Log.e(tag, "Failed to initialize the Drive service: ${e.message}", e)
         null

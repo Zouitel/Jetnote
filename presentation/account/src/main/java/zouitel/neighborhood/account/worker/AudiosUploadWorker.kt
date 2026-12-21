@@ -91,7 +91,7 @@ class AudiosUploadWorker(
                             createFile(driveService, localMediaFile, audiosFolderId)
                             Log.d("AudiosUploadWorker", "Uploaded: ${localMediaFile.name}")
                         } else {
-                            Log.d("AudiosUploadWorker", "File already exists: ${localMediaFile.name}")
+                            Log.d("AudiosUploadWorker", "ManagedFile already exists: ${localMediaFile.name}")
                         }
                     }
                 }
@@ -108,7 +108,7 @@ class AudiosUploadWorker(
 
     private suspend fun createFile(driveService: Drive, localFile: JavaFile, folderId: String) {
         if (!localFile.exists()) {
-            throw IOException("File not found for upload: ${localFile.absolutePath}")
+            throw IOException("ManagedFile not found for upload: ${localFile.absolutePath}")
         }
 
         withContext(Dispatchers.IO) {
@@ -137,8 +137,8 @@ class AudiosUploadWorker(
 
 
     /**
-     * Get the appropriate MIME type for image files
-     * @return the mime type of the file, or null if it's not found.
+     * Get the appropriate MIME mcpType for image files
+     * @return the mime mcpType of the file, or null if it's not found.
      */
     private fun getMimeType(file: JavaFile): String? {
         val extension = file.extension.lowercase()

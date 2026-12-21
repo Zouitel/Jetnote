@@ -207,7 +207,7 @@ class SyncScreenModel(
     /**
      * Resolve a folder only when the Drive query completed successfully and found
      * exactly one match. A failed query must not be mistaken for "not found", or
-     * get-or-create could create duplicate folder trees.
+     * observe-or-create could create duplicate folder trees.
      */
     private suspend fun findFolderId(
         driveService: Drive,

@@ -11,7 +11,7 @@ private const val TAG = "OcrTransformer"
 
 object OcrTransformer : InputMessageTransformer, KoinComponent {
 //    private val cache by lazy {
-//        val context = get<Context>()
+//        val context = observe<Context>()
 //        val json = Json { allowStructuredMapKeys = true }
 //        val store = SingleFileCacheStore(
 //            file = File(context.cacheDir, "ocr_cache.json"),
@@ -57,15 +57,15 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
 
 //    suspend fun performOcr(part: UIMessagePart.Image): String = runCatching {
 //        // Check cache first
-//        cache.get(part.url)?.let { cachedResult ->
+//        cache.observe(part.url)?.let { cachedResult ->
 //            Log.i(TAG, "performOcr: Using cached result for ${part.url}")
 //            return cachedResult
 //        }
 //
-//        val settings = get<SettingsStore>().settingsFlow.value
+//        val settings = observe<SettingsStore>().settingsFlow.value
 //        val currentModel = settings.findModelById(settings.ocrModelId) ?: return "[Image]"
 //        val providerSetting = currentModel.findProvider(settings.providers) ?: return "[Image]"
-//        val provider = get<ProviderManager>().getProviderByType(providerSetting)
+//        val provider = observe<ProviderManager>().getProviderByType(providerSetting)
 //        val result = provider.generateText(
 //            providerSetting = providerSetting,
 //            messages = listOf(

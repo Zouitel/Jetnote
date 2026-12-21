@@ -23,5 +23,6 @@ data class Assistant(
     val mcpServers: String,
     val localTools: String,
     val background: String?,
-    val learningMode: Boolean
+    val learningMode: Boolean,
+    val enabledSkills: String
 )

@@ -15,21 +15,21 @@ class NoteRepositoryImpl(
         get() = dataSource.observeAll.map { mapper.toDomain(it) }
     override val getAll: List<OutNote>
         get() = dataSource.getAll.map { mapper.toDomain(it) }
-    override fun search(userUid: String, query: String) =
+    override fun search(userUid: String?, query: String) =
         dataSource.search(userUid, query).map { mapper.toDomain(it) }
-    override fun observeByDefault(userUid: String) =
+    override fun observeByDefault(userUid: String?) =
         dataSource.observeByDefault(userUid).map { mapper.toDomain(it) }
-    override fun observeByName(userUid: String) =
+    override fun observeByName(userUid: String?) =
         dataSource.observeByName(userUid).map { mapper.toDomain(it) }
-    override fun observeByOldest(userUid: String) =
+    override fun observeByOldest(userUid: String?) =
         dataSource.observeByOldest(userUid).map { mapper.toDomain(it) }
-    override fun observeByNewest(userUid: String) =
+    override fun observeByNewest(userUid: String?) =
         dataSource.observeByNewest(userUid).map { mapper.toDomain(it) }
-    override fun observeByPriority(userUid: String) =
+    override fun observeByPriority(userUid: String?) =
         dataSource.observeByPriority(userUid).map { mapper.toDomain(it) }
-    override fun observeArchives(userUid: String) =
+    override fun observeArchives(userUid: String?) =
         dataSource.observeArchives(userUid).map { mapper.toDomain(it) }
-    override fun observeTrash(userUid: String) =
+    override fun observeTrash(userUid: String?) =
         dataSource.observeTrash(userUid).map { mapper.toDomain(it) }
     override suspend fun cleanup() = dataSource.cleanup()
 }

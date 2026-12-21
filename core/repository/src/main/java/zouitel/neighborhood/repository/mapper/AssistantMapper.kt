@@ -2,6 +2,7 @@ package zouitel.neighborhood.repository.mapper
 
 import zouitel.neighborhood.domain.model.Assistant as OutAssistant
 import zouitel.neighborhood.repository.model.Assistant
+import kotlin.String
 
 class AssistantMapper {
     fun toDomain(assistant: Assistant?) = OutAssistant(
@@ -27,7 +28,8 @@ class AssistantMapper {
         mcpServers = assistant?.mcpServers ?: "[]",
         localTools = assistant?.localTools ?: "[]",
         background = assistant?.background,
-        learningMode = assistant?.learningMode ?: false
+        learningMode = assistant?.learningMode ?: false,
+        enabledSkills = assistant?.enabledSkills ?: "[]"
     )
 
 
@@ -54,6 +56,7 @@ class AssistantMapper {
         mcpServers = assistant.mcpServers,
         localTools = assistant.localTools,
         background = assistant.background,
-        learningMode = assistant.learningMode
+        learningMode = assistant.learningMode,
+        enabledSkills = assistant.enabledSkills
     )
 }

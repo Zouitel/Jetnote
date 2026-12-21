@@ -122,7 +122,7 @@ class SyncDataWorker(
         if (driveFile == null) {
             // Not an error: the folder structure is created at sign-in, but files
             // only exist after the first successful upload.
-            Log.w("SyncDataWorker", "File not found in Drive, skipping: $fileName")
+            Log.w("SyncDataWorker", "ManagedFile not found in Drive, skipping: $fileName")
             return@withContext
         }
 

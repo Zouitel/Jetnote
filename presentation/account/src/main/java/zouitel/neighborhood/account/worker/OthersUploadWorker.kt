@@ -111,7 +111,7 @@ class OthersUploadWorker(
 
     private suspend fun createFile(driveService: Drive, localFile: JavaFile, folderId: String) {
         if (!localFile.exists()) {
-            throw IOException("File not found for upload: ${localFile.absolutePath}")
+            throw IOException("ManagedFile not found for upload: ${localFile.absolutePath}")
         }
 
         withContext(Dispatchers.IO) {
@@ -126,7 +126,7 @@ class OthersUploadWorker(
             }
             val createRequest = driveService.files().create(fileMetadata, mediaContent)
             createRequest.execute()
-            Log.d("OthersUploadWorker", "File created: ${localFile.name} (${mimeType})")
+            Log.d("OthersUploadWorker", "ManagedFile created: ${localFile.name} (${mimeType})")
         }
     }
 

@@ -89,7 +89,7 @@ class OthersDownloadsWorker(
 
         Log.d("OthersDownloadsWorker", "Found ${driveFiles.size} files in Drive downloads folder")
 
-        // Download all files (any type). A failed download fails the worker so
+        // Download all files (any mcpType). A failed download fails the worker so
         // WorkManager can retry it; already completed files are skipped on retry.
         // Cap concurrent Drive requests to stay clear of API rate limits.
         val downloadSemaphore = Semaphore(MAX_CONCURRENT_TRANSFERS)
@@ -115,7 +115,7 @@ class OthersDownloadsWorker(
         val localFile = File(localDir, fileName)
 
         if (localFile.exists()) {
-            Log.d("OthersDownloadsWorker", "File already exists, skipping: $fileName")
+            Log.d("OthersDownloadsWorker", "ManagedFile already exists, skipping: $fileName")
             return@withContext
         }
 

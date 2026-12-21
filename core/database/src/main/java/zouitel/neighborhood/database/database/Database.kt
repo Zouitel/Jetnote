@@ -22,6 +22,8 @@ import zouitel.neighborhood.database.model.Tag
 import zouitel.neighborhood.database.model.NoteEmbedding
 import zouitel.neighborhood.database.dao.AssistantDao
 import zouitel.neighborhood.database.dao.ConversationDao
+import zouitel.neighborhood.database.dao.ManagedFileDAO
+import zouitel.neighborhood.database.dao.McpDao
 import zouitel.neighborhood.database.dao.ModelDao
 import zouitel.neighborhood.database.dao.ProviderDao
 import zouitel.neighborhood.database.dao.NoteEmbeddingDao
@@ -53,6 +55,8 @@ abstract class Database: RoomDatabase() {
     abstract fun modelDao(): ModelDao
     abstract fun providerDao(): ProviderDao
     abstract fun noteEmbeddingDao(): NoteEmbeddingDao
+    abstract fun managedFileDao(): ManagedFileDAO
+    abstract fun mcpDao(): McpDao
 
     companion object {
         val MIGRATION_14_15 = object : Migration(14, 15) {

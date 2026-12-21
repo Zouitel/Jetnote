@@ -30,7 +30,7 @@ interface DataDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(data: List<Data>)
 
-    @Query("UPDATE $TABLE_NAME SET USER_UID = :userUid WHERE USER_UID = 'null'")
+    @Query("UPDATE $TABLE_NAME SET USER_UID = :userUid WHERE USER_UID IS NULL")
     suspend fun combineUser(userUid: String?)
 
     @Query("UPDATE $TABLE_NAME SET ARCHIVED = 1 WHERE UUID = :uid AND DELETED_AT IS NULL")
@@ -43,10 +43,10 @@ interface DataDao {
     suspend fun moveToTrash(uid: String, deletedAt: Long)
 
     @Query("UPDATE $TABLE_NAME SET DELETED_AT = NULL WHERE UUID = :uid AND USER_UID = :userUid AND DELETED_AT IS NOT NULL")
-    suspend fun restoreFromTrash(uid: String, userUid: String)
+    suspend fun restoreFromTrash(uid: String, userUid: String?)
 
     @Query("DELETE FROM $TABLE_NAME WHERE UUID = :uid AND USER_UID = :userUid AND DELETED_AT IS NOT NULL")
-    suspend fun permanentDelete(uid: String, userUid: String)
+    suspend fun permanentDelete(uid: String, userUid: String?)
 
     @Query("DELETE FROM $TABLE_NAME WHERE DELETED_AT IS NOT NULL AND DELETED_AT <= :cutoff")
     suspend fun purgeExpired(cutoff: Long)

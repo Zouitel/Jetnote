@@ -136,7 +136,7 @@ class PicturesDownloadsWorker(
 
         // Skip if file already exists
         if (localFile.exists()) {
-            Log.d("PicturesDownloadsWorker", "File already exists, skipping: $fileName")
+            Log.d("PicturesDownloadsWorker", "ManagedFile already exists, skipping: $fileName")
             return@withContext
         }
 

@@ -8,6 +8,7 @@ import zouitel.neighborhood.assistant.model.Assistant
 import zouitel.neighborhood.assistant.model.AssistantRegex
 import zouitel.neighborhood.assistant.model.QuickMessage
 import zouitel.neighborhood.assistant.utils.JsonInstant
+import kotlin.collections.emptySet
 import kotlin.uuid.Uuid
 import zouitel.neighborhood.domain.model.Assistant as OutAssistant
 
@@ -20,6 +21,7 @@ class AssistantMapper {
         val customBodies = JsonInstant.encodeToString(assistant.customBodies)
         val mcpServers = JsonInstant.encodeToString(assistant.mcpServers)
         val localTools = JsonInstant.encodeToString(assistant.localTools)
+        val enabledSkills = JsonInstant.encodeToString(assistant.enabledSkills)
         return OutAssistant(
             id = assistant.id,
             currentModelId = assistant.currentModelUid,
@@ -43,11 +45,12 @@ class AssistantMapper {
             mcpServers = mcpServers,
             localTools = localTools,
             background = assistant.background,
-            learningMode = assistant.learningMode
+            learningMode = assistant.learningMode,
+            enabledSkills = enabledSkills
         )
     }
 
-    fun fromDomain(assistant: OutAssistant?): Assistant? {
+    fun fromDomain(assistant: OutAssistant?): Assistant {
         val presetMessages = JsonInstant.decodeFromString<List<UIMessage>>(assistant?.presetMessages?:"[]")
         val quickMessages = JsonInstant.decodeFromString<List<QuickMessage>>(assistant?.quickMessages?:"[]")
         val regexes = JsonInstant.decodeFromString<List<AssistantRegex>>(assistant?.regexes?:"[]")
@@ -55,6 +58,7 @@ class AssistantMapper {
         val customBodies = JsonInstant.decodeFromString<List<CustomBody>>(assistant?.customBodies?:"[]")
         val mcpServers = JsonInstant.decodeFromString<Set<Uuid>>(assistant?.mcpServers?:"[]")
         val localTools = JsonInstant.decodeFromString<List<LocalToolOption>>(assistant?.localTools?:"[]")
+        val enabledSkills = JsonInstant.decodeFromString<Set<String>>(assistant?.enabledSkills?:"[]")
         return Assistant(
             id = assistant?.id ?: 1,
             currentModelUid = assistant?.currentModelId,
@@ -78,7 +82,8 @@ class AssistantMapper {
             mcpServers = mcpServers,
             localTools = localTools,
             background = assistant?.background ?: "",
-            learningMode = assistant?.learningMode ?: false
+            learningMode = assistant?.learningMode ?: false,
+            enabledSkills = enabledSkills
         )
     }
 }

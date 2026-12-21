@@ -5,7 +5,7 @@ import androidx.annotation.Keep
 @Keep
 data class Data(
     val uid: String,
-    val userUid: String,
+    val userUid: String?,
     val title: String,
     val position: Int,
     val priority: Int,

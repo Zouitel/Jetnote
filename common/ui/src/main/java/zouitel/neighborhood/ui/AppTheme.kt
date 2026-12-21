@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import android.view.SoundEffectConstants
 
 @Composable
@@ -140,6 +141,6 @@ private fun Typography.scaled(scale: Float) = copy(
 )
 
 private fun TextStyle.scaleText(scale: Float) = copy(
-    fontSize = fontSize * scale,
-    lineHeight = lineHeight * scale
+    fontSize = if (fontSize != TextUnit.Unspecified) fontSize * scale else fontSize,
+    lineHeight = if (lineHeight != TextUnit.Unspecified) lineHeight * scale else lineHeight
 )

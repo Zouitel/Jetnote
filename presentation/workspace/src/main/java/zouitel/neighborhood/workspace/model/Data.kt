@@ -13,7 +13,7 @@ import kotlin.time.Instant
 @Serializable
 data class Data (
     val uid: String = "",
-    val userUid: String = "null",
+    val userUid: String? = null,
     val title: String = "",
     val position: Int = 0,
     val priority: Int = 0,

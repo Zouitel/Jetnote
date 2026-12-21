@@ -18,7 +18,7 @@ class AssistantScreenModel(
     private val _upsert: AssistantUseCase.Upsert,
     private val mapper: AssistantMapper
 ): ScreenModel {
-     private val _observe = MutableStateFlow<Assistant?>(null)
+    private val _observe = MutableStateFlow<Assistant?>(null)
     val observe = _observe.stateIn(
         screenModelScope,
         SharingStarted.WhileSubscribed(5000),

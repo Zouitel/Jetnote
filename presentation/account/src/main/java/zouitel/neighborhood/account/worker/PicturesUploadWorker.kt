@@ -90,7 +90,7 @@ class PicturesUploadWorker(
                             createFile(driveService, localMediaFile, picturesFolderId)
                             Log.d("PicturesUploadWorker", "Uploaded: ${localMediaFile.name}")
                         } else {
-                            Log.d("PicturesUploadWorker", "File already exists: ${localMediaFile.name}")
+                            Log.d("PicturesUploadWorker", "ManagedFile already exists: ${localMediaFile.name}")
                         }
                     }
                 }
@@ -107,7 +107,7 @@ class PicturesUploadWorker(
 
     private suspend fun createFile(driveService: Drive, localFile: JavaFile, folderId: String) {
         if (!localFile.exists()) {
-            throw IOException("File not found for upload: ${localFile.absolutePath}")
+            throw IOException("ManagedFile not found for upload: ${localFile.absolutePath}")
         }
 
         withContext(Dispatchers.IO) {
@@ -131,13 +131,13 @@ class PicturesUploadWorker(
                 }
             }
             createRequest.execute()
-            Log.d("PicturesUploadWorker", "File created: ${localFile.name}")
+            Log.d("PicturesUploadWorker", "ManagedFile created: ${localFile.name}")
         }
     }
 
 
     /**
-     * Get the appropriate MIME type for image files
+     * Get the appropriate MIME mcpType for image files
      */
     private fun getMimeType(fileName: String): String {
         return when (fileName.substringAfterLast('.', "").lowercase()) {

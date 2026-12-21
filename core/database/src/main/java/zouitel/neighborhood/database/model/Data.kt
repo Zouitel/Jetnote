@@ -10,7 +10,7 @@ import zouitel.neighborhood.database.model.Data.Companion.TABLE_NAME
 data class Data(
     @PrimaryKey(false)
     @ColumnInfo("uuid") val uid: String,
-    @ColumnInfo("user_uid") val userUid: String,
+    @ColumnInfo("user_uid") val userUid: String?,
     @ColumnInfo("title") val title: String,
     @ColumnInfo("position") val position: Int,
     @ColumnInfo("priority") val priority: Int,

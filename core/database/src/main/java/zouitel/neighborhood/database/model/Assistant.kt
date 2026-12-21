@@ -52,7 +52,9 @@ data class Assistant(
     @ColumnInfo(name = "background", defaultValue = "null")
     val background: String?,
     @ColumnInfo(name = "learningMode", defaultValue = "0")
-    val learningMode: Boolean
+    val learningMode: Boolean,
+    @ColumnInfo(name = "enabledSkills", defaultValue = "[]")
+    val enabledSkills: String
 )
 
 

@@ -15,7 +15,7 @@ class NoteDataSourceImpl(
         get() = dao.observeAll().map { mapper.toRepo(it) }
     override val getAll: List<OutNote>
         get() = dao.getAll().map { mapper.toRepo(it) }
-    override fun search(userUid: String, query: String): Flow<List<OutNote>> {
+    override fun search(userUid: String?, query: String): Flow<List<OutNote>> {
         val tokens = Regex("[\\p{L}\\p{N}_]+")
             .findAll(query)
             .map { it.value }
@@ -29,19 +29,19 @@ class NoteDataSourceImpl(
             .map { mapper.toRepo(it) }
     }
 
-    override fun observeByDefault(userUid: String) =
+    override fun observeByDefault(userUid: String?) =
         dao.observeByDefault(userUid).map { mapper.toRepo(it) }
-    override fun observeByName(userUid: String) =
+    override fun observeByName(userUid: String?) =
         dao.observeByName(userUid).map { mapper.toRepo(it) }
-    override fun observeByOldest(userUid: String) =
+    override fun observeByOldest(userUid: String?) =
         dao.observeByOldest(userUid).map { mapper.toRepo(it) }
-    override fun observeByNewest(userUid: String) =
+    override fun observeByNewest(userUid: String?) =
         dao.observeByNewest(userUid).map { mapper.toRepo(it) }
-    override fun observeByPriority(userUid: String) =
+    override fun observeByPriority(userUid: String?) =
         dao.observeByPriority(userUid).map { mapper.toRepo(it) }
-    override fun observeArchives(userUid: String) =
+    override fun observeArchives(userUid: String?) =
         dao.observeArchives(userUid).map { mapper.toRepo(it) }
-    override fun observeTrash(userUid: String) =
+    override fun observeTrash(userUid: String?) =
         dao.observeTrash(userUid).map { mapper.toRepo(it) }
     override suspend fun cleanup() = dao.cleanup()
 }

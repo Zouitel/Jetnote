@@ -93,7 +93,7 @@ class MainScreenModel(
                 isDraggingActive = false
                 clearNotes()
 
-                if (uid == null) return@collectLatest
+                /*if (uid == null) return@collectLatest*/
 
                 // collectLatest cancels every observer belonging to the previous account.
                 coroutineScope {

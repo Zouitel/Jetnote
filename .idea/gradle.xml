@@ -31,6 +31,7 @@
             <option value="$PROJECT_DIR$/common" />
             <option value="$PROJECT_DIR$/common/logic" />
             <option value="$PROJECT_DIR$/common/markdown" />
+            <option value="$PROJECT_DIR$/common/oauth" />
             <option value="$PROJECT_DIR$/common/permissions" />
             <option value="$PROJECT_DIR$/common/ui" />
             <option value="$PROJECT_DIR$/core" />
@@ -43,6 +44,7 @@
             <option value="$PROJECT_DIR$/feature" />
             <option value="$PROJECT_DIR$/feature/speechTranscription" />
             <option value="$PROJECT_DIR$/feedback" />
+            <option value="$PROJECT_DIR$/media-generator" />
             <option value="$PROJECT_DIR$/presentation" />
             <option value="$PROJECT_DIR$/presentation/account" />
             <option value="$PROJECT_DIR$/presentation/assistant" />
@@ -63,6 +65,7 @@
             <option value="$PROJECT_DIR$/services/print" />
             <option value="$PROJECT_DIR$/services/shortcut" />
             <option value="$PROJECT_DIR$/services/tile" />
+            <option value="$PROJECT_DIR$/speech" />
           </set>
         </option>
       </GradleProjectSettings>

@@ -66,3 +66,6 @@ include(":common:markdown")
 
 include(":core:plugin")
 include(":feature:speechTranscription")
+include(":media-generator")
+include(":speech")
+include(":common:oauth")
